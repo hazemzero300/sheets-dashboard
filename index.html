@@ -662,6 +662,9 @@
             <button class="nav-btn" id="nav-hero_messenger" onclick="switchPlatform('hero_messenger')">
                 💬 ماسنجر هيرو
             </button>
+            <button class="nav-btn" id="nav-hero_whatsapp" onclick="switchPlatform('hero_whatsapp')">
+                📱 واتساب هيرو
+            </button>
         </nav>
     </aside>
 
@@ -848,7 +851,10 @@
         'easy_order_campaigns': 'id, created_at, customer_name, phone, phone_alt, product_name, utm_source, utm_campaign, order_status',
         
         'successful_orders_brand_hero': 'id, created_at, sender_id, order_number, customer_name, mobile, mobile2, governorate, address, items, product_price, shipping_price, total_price, source_type, ad_id, ad_title, order_status',
-        'leads_hero': 'sender_id, source_type, ad_id, ad_title, bot_status, created_at, updated_at'
+        'leads_hero': 'sender_id, source_type, ad_id, ad_title, bot_status, created_at, updated_at',
+
+        'whatsapp_successful_orders_hero': 'id, created_at, sender_id, wesell_order_number, customer_name, mobile, governorate, address, sku, product_name, price, ad_id, ad_name, ad_link, order_status',
+        'whatsapp_leads_hero': 'sender_id, source_type, ad_id, ad_title, ad_link, bot_status, created_at, updated_at'
     };
 
     // ==========================================
@@ -878,6 +884,12 @@
             ordersTable: 'successful_orders_brand_hero',
             leadsTable: 'leads_hero',
             hasLeads: true, hasRevenue: true, hasGov: true, hasAdLink: false, isEasyOrders: false
+        },
+        'hero_whatsapp': {
+            title: 'Hero Store 🦸‍♂️ | مبيعات الواتساب',
+            ordersTable: 'whatsapp_successful_orders_hero',
+            leadsTable: 'whatsapp_leads_hero',
+            hasLeads: true, hasRevenue: true, hasGov: true, hasAdLink: true, isEasyOrders: false
         }
     };
 
@@ -1018,7 +1030,7 @@
     // ==========================================
     async function loadSupabaseTable(tableName) {
         if (!tableName) return { data: [], error: null };
-        const isLeadsTable = tableName.includes('potential_customers') || tableName === 'leads_hero' || tableName === 'whatsapp_leads_khaled_store';
+        const isLeadsTable = tableName.includes('potential_customers') || tableName === 'leads_hero' || tableName === 'whatsapp_leads_khaled_store' || tableName === 'whatsapp_leads_hero';
         const useIdOrdering = (tableName === 'successful_orders_brand_hero');
         const orderCol = useIdOrdering ? 'id' : 'created_at';
         const columnsToSelect = TABLE_COLUMNS[tableName] || '*';
@@ -1156,7 +1168,7 @@
             }
 
             let rawCamp = item.ad_name || item.campaign || item.campaign_id || "أورجانيك";
-            let campaignId = extractCampaignId(item.campaign_id) || extractCampaignId(rawCamp);
+            let campaignId = extractCampaignId(item.ad_id) || extractCampaignId(item.campaign_id) || extractCampaignId(rawCamp);
             return {
                 "_rawDate": item.created_at,
                 "Sender ID": item.sender_id || item.remote_jid || "-",
@@ -1201,7 +1213,7 @@
                 };
             }
 
-            if (platformKey === 'whatsapp') {
+            if (platformKey === 'whatsapp' || platformKey === 'hero_whatsapp') {
                 const isOrganic = !item.source_type || String(item.source_type).toLowerCase() === 'organic';
                 const rawTitle = (item.ad_title && !['EMPTY', 'أورجانيك', 'ORGANIC'].includes(String(item.ad_title).trim().toUpperCase()))
                     ? String(item.ad_title).trim()
@@ -1219,6 +1231,7 @@
                     "اسم الحملة النظيف": cleanCamp,
                     "اسم الحملة الأصلي": rawCamp,
                     "معرف الحملة": campaignId,
+                    "حالة البوت": (item.bot_status && String(item.bot_status).trim() !== "") ? String(item.bot_status).trim() : "-",
                     "رابط الإعلان": item.ad_link || "أورجانيك"
                 };
             }
@@ -1731,12 +1744,13 @@
                 </tr>`;
         }
 
+        const showBotStatusCol = (currentPlatform === 'hero_messenger' || currentPlatform === 'hero_whatsapp');
         document.getElementById('dynamicLeadsHeader').innerHTML = `
             <tr>
                 <th>التاريخ</th>
                 <th>معرف / رقم العميل</th>
                 <th>${shouldShowCampaignId(currentPlatform) ? 'الحملة الإعلانية + ID' : 'الحملة الإعلانية'}</th>
-                ${currentPlatform === 'hero_messenger' ? '<th>حالة البوت</th>' : ''}
+                ${showBotStatusCol ? '<th>حالة البوت</th>' : ''}
                 ${config.hasAdLink ? '<th>رابط الإعلان</th>' : ''}
             </tr>`;
 
@@ -1826,7 +1840,7 @@
                 let campBadge = `<span class="${cleanCamp === 'أورجانيك' ? 'organic-badge' : 'campaign-badge'}">${cleanCamp}</span>${campaignIdHtml}`;
 
                 let botStatusTd = "";
-                if (currentPlatform === 'hero_messenger') {
+                if (showBotStatusCol) {
                     let bStatus = row["حالة البوت"] || "-";
                     let bColor = bStatus === 'human' ? '#DC2626' : (bStatus === 'ai' ? '#16A34A' : '#64748B');
                     let bBg = bStatus === 'human' ? '#FEE2E2' : (bStatus === 'ai' ? '#DCFCE7' : '#F1F5F9');
@@ -1955,6 +1969,14 @@
                     let d = parsed ? parsed.toLocaleString('en-CA') : (row["_rawDate"] || "-");
                     let clean = (val) => String(val || "-").replace(/,/g, " ");
                     csvContent += `${clean(d)},${clean(row["Sender ID"])},${clean(row["اسم الحملة الأصلي"])},${clean(row["معرف الحملة"])},${clean(row["حالة البوت"])}\n`;
+                });
+            } else if (currentPlatform === 'hero_whatsapp') {
+                csvContent += "التاريخ,معرف العميل,الحملة الإعلانية,حالة البوت,رابط الإعلان\n";
+                dataToExport.forEach(row => {
+                    let parsed = parseSafeDate(row["_rawDate"]);
+                    let d = parsed ? parsed.toLocaleString('en-CA') : (row["_rawDate"] || "-");
+                    let clean = (val) => String(val || "-").replace(/,/g, " ");
+                    csvContent += `${clean(d)},${clean(row["Sender ID"])},${clean(row["اسم الحملة الأصلي"])},${clean(row["حالة البوت"])},${clean(row["رابط الإعلان"])}\n`;
                 });
             } else {
                 csvContent += "التاريخ,معرف العميل,الحملة الإعلانية,رابط الإعلان\n";
