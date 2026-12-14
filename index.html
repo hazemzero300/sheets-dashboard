@@ -842,8 +842,8 @@
     // 1. هندسة توفير الـ Egress: تحديد الأعمدة الضرورية فقط لكل جدول
     // ==========================================
     const TABLE_COLUMNS = {
-        'successful_orders_massengar_khaled_store': 'id, created_at, sender_id, customer_name, mobile, governorate, product_name, price, campaign, order_status, wesell_order_number',
-        'potential_customers_khaled_store': 'id, created_at, sender_id, campaign_id',
+        'successful_orders_massengar_khaled_store': 'id, created_at, sender_id, customer_name, mobile, governorate, address, sku, product_name, price, campaign, order_status, order_number',
+        'leads_khaled_store': 'sender_id, source_type, ad_id, ad_title, bot_status, created_at, updated_at',
         
         'whatsapp_successful_orders_khaled_store': 'id, created_at, customer_name, mobile, governorate, sku, product_name, price, ad_name, ad_link, order_status',
         'whatsapp_leads_khaled_store': 'sender_id, source_type, ad_id, ad_title, ad_link, bot_status, created_at, updated_at',
@@ -864,7 +864,7 @@
         'messenger': {
             title: 'Khaled Store | مبيعات الماسنجر',
             ordersTable: 'successful_orders_massengar_khaled_store',
-            leadsTable: 'potential_customers_khaled_store',
+            leadsTable: 'leads_khaled_store',
             hasLeads: true, hasRevenue: true, hasGov: true, hasAdLink: false, isEasyOrders: false
         },
         'whatsapp': {
@@ -1030,7 +1030,7 @@
     // ==========================================
     async function loadSupabaseTable(tableName) {
         if (!tableName) return { data: [], error: null };
-        const isLeadsTable = tableName.includes('potential_customers') || tableName === 'leads_hero' || tableName === 'whatsapp_leads_khaled_store' || tableName === 'whatsapp_leads_hero';
+        const isLeadsTable = tableName.includes('potential_customers') || tableName === 'leads_khaled_store' || tableName === 'leads_hero' || tableName === 'whatsapp_leads_khaled_store' || tableName === 'whatsapp_leads_hero';
         const useIdOrdering = (tableName === 'successful_orders_brand_hero');
         const orderCol = useIdOrdering ? 'id' : 'created_at';
         const columnsToSelect = TABLE_COLUMNS[tableName] || '*';
@@ -1172,7 +1172,7 @@
             return {
                 "_rawDate": item.created_at,
                 "Sender ID": item.sender_id || item.remote_jid || "-",
-                "رقم الأوردر": item.wesell_order_number || item.id || "-",
+                "رقم الأوردر": item.order_number || item.wesell_order_number || item.id || "-",
                 "اسم العميل": item.customer_name || "-",
                 "رقم الموبايل": item.mobile || "-",
                 "المحافظة": item.governorate || "غير محدد",
@@ -1190,7 +1190,7 @@
 
     function normalizeLeads(rawRows, platformKey) {
         return rawRows.map(item => {
-            if (platformKey === 'hero_messenger') {
+            if (platformKey === 'hero_messenger' || platformKey === 'messenger') {
                 const isOrganic = !item.source_type || String(item.source_type).toLowerCase() === 'organic';
                 const rawTitle = (item.ad_title && String(item.ad_title).trim().toUpperCase() !== 'EMPTY')
                     ? String(item.ad_title).trim()
@@ -1744,7 +1744,7 @@
                 </tr>`;
         }
 
-        const showBotStatusCol = (currentPlatform === 'hero_messenger' || currentPlatform === 'hero_whatsapp');
+        const showBotStatusCol = (currentPlatform === 'messenger' || currentPlatform === 'hero_messenger' || currentPlatform === 'hero_whatsapp');
         document.getElementById('dynamicLeadsHeader').innerHTML = `
             <tr>
                 <th>التاريخ</th>
@@ -1962,7 +1962,7 @@
                 csvContent += `${clean(d)},${clean(row["رقم الأوردر"])},${clean(row["Sender ID"])},${clean(row["اسم العميل"])},${clean(row["رقم الموبايل"])},${clean(row["المحافظة"])},${clean(row["اسم المنتج"])},${clean(row["السعر"])},${clean(row["اسم الحملة الأصلي"])},${clean(stat)}\n`;
             });
         } else {
-            if (currentPlatform === 'hero_messenger') {
+            if (currentPlatform === 'hero_messenger' || currentPlatform === 'messenger') {
                 csvContent += "التاريخ,معرف العميل,الحملة الإعلانية,معرف الحملة,حالة البوت\n";
                 dataToExport.forEach(row => {
                     let parsed = parseSafeDate(row["_rawDate"]);
