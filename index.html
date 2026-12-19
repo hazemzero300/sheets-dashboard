@@ -1674,6 +1674,20 @@
         updateWidgetsAndTables(activeCrossFilteredData, leadsData);
     }
 
+    // التحقق من وجود رابط إعلان حقيقي وعدم عرضه للحملات الأورجانيك
+    function getSafeAdLink(rawLink, cleanCamp) {
+        if (cleanCamp === 'أورجانيك') return '';
+        if (rawLink === null || rawLink === undefined) return '';
+        const link = String(rawLink).trim();
+        if (!link) return '';
+        const lower = link.toLowerCase();
+        if (['أورجانيك', 'organic', 'empty', 'null', 'undefined', 'none', 'n/a', '-', 'لا يوجد', 'غير محدد'].includes(lower)) {
+            return '';
+        }
+        if (!/^https?:\/\//i.test(link)) return '';
+        return link;
+    }
+
     // ==========================================
     // 7. تحديث الجداول والكروت (مع حماية المتصفح من اللاج)
     // ==========================================
@@ -1794,8 +1808,8 @@
                 } else {
                     let adLinkTd = "";
                     if (config.hasAdLink) {
-                        let link = row["رابط الإعلان"];
-                        adLinkTd = `<td>${(link && link !== "أورجانيك" && link !== "-") ? `<a href="${link}" target="_blank" class="link-btn">🔗 عرض</a>` : '-'}</td>`;
+                        let safeLink = getSafeAdLink(row["رابط الإعلان"], cleanCamp);
+                        adLinkTd = `<td>${safeLink ? `<a href="${safeLink}" target="_blank" class="link-btn">🔗 عرض</a>` : '-'}</td>`;
                     }
                     let mobileSub = (currentPlatform === 'hero_messenger' && row["رقم بديل"])
                         ? `<span class="sub-meta" dir="ltr">${row["رقم بديل"]}</span>`
@@ -1849,8 +1863,8 @@
 
                 let adLinkTd = "";
                 if (config.hasAdLink) {
-                    let link = row["رابط الإعلان"];
-                    adLinkTd = `<td>${(link && link !== "أورجانيك" && link !== "-") ? `<a href="${link}" target="_blank" class="link-btn">🔗 الإعلان</a>` : '-'}</td>`;
+                    let safeLink = getSafeAdLink(row["رابط الإعلان"], cleanCamp);
+                    adLinkTd = `<td>${safeLink ? `<a href="${safeLink}" target="_blank" class="link-btn">🔗 الإعلان</a>` : '-'}</td>`;
                 }
                 leadsHTML += `<tr>
                     <td>${date}</td>
